@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Tienda de Harvey Sanabria</title>
+  <meta name="description" content="Tienda de cómics: DC, Marvel e Independiente. Carrito con PayPal, totales, descuentos e impuestos."/>
+  <style>
+    :root{
+      --bg:#1e1e2e;
+      --panel:#3a3a5e;
+      --card:#2c2c3e;
+      --text:#ffffff;
+      --muted:#dcdcdc;
+      --accent:#ffd700;
+      --ok:#28a745;
+      --warn:#dc3545;
+      --info:#007bff;
+      --border:#444;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin:0; padding:20px;
+    }
+    header{
+      background-color: var(--panel);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+    h1{ color: var(--accent); margin: 0 0 8px }
+    p{ color: var(--muted); margin: 4px 0 0 }
+    .filtros{ margin-top: 10px }
+    select{
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    #productos{
+      display:grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .producto{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .producto img{
+      width: 100%;
+      height: 260px;
+      object-fit: cover;
+      border-radius: 8px;
+      background:#111;
+    }
+    .producto h3{ font-size: 16px; margin:10px 0 6px }
+    .producto p{ margin:0 0 8px }
+    .button{
+      background-color: var(--ok);
+      border: none;
+      color: white;
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .button:focus{ outline:2px solid white; outline-offset:2px }
+    .carrito{
+      background: var(--panel);
+      padding: 18px;
+      border-radius: 12px;
+      margin-top: 26px;
+    }
+    #lista-carrito{
+      list-style:none;
+      padding:0; margin: 10px 0 0;
+    }
+    #lista-carrito li{
+      background: var(--card);
+      border:1px solid var(--border);
+      border-radius:10px;
+      padding:10px;
+      display:flex; align-items:center; justify-content:space-between;
+      gap:10px; margin-bottom:8px;
+    }
+    .qty{ display:flex; align-items:center; gap:6px; }
+    .qty button{
+      border:1px solid var(--border);
+      background:transparent;
+      color:var(--text);
+      border-radius:6px;
+      padding:4px 8px;
+      cursor:pointer;
+    }
+    .remove{
+      background:var(--warn); color:#fff; border:none; border-radius:6px; padding:6px 10px; cursor:pointer;
+    }
+    .totales p{ margin:6px 0 }
+    .totales .total{ font-size:18px }
+    .acciones{
+      display:flex; gap:10px; margin-top:10px; flex-wrap:wrap;
+    }
+    .vaciar{ background-color: var(--warn); color:#fff; border:none; padding:10px 12px; border-radius:8px; cursor:pointer; }
+    .finalizar{ background-color: var(--info); color:#fff; border:none; padding:10px 12px; border-radius:8px; cursor:pointer; }
+    .pago{ margin-top: 16px; background: var(--card); padding: 12px; border-radius: 10px }
+  </style>
+</head>
+<body>
+  <header role="banner">
+    <h1>📚 Tienda de Harvey Sanabria</h1>
+    <div class="filtros" role="region" aria-label="Filtros">
+      <label for="categoria">Filtrar por categoría:</label>
+      <select id="categoria" name="categoria" aria-label="Filtrar por categoría">
+        <option value="todos">Todos</option>
+        <option value="DC">DC</option>
+        <option value="Marvel">Marvel</option>
+        <option value="Independiente">Independiente</option>
+      </select>
+    </div>
+    <p>Encuentra los mejores cómics para tu colección</p>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="productos" aria-live="polite" aria-busy="false"></section>
+
+    <section class="carrito" aria-label="Carrito de compras">
+      <h2>🛒 Carrito de Compras</h2>
+      <p><strong>Productos en carrito: <span id="cantidad-carrito">0</span></strong></p>
+      <ul id="lista-carrito"></ul>
+
+      <div class="totales">
+        <p>Subtotal: <strong id="subtotal-text">$0,00</strong></p>
+        <p>Descuento: <strong id="descuento-text">$0,00</strong></p>
+        <p>Impuestos: <strong id="impuestos-text">$0,00</strong></p>
+        <p class="total">Total: <strong id="total-text">$0,00</strong></p>
+      </div>
+
+      <div class="acciones">
+        <button id="btn-vaciar" class="vaciar" type="button">🧼 Vaciar Carrito</button>
+        <button id="btn-finalizar" class="finalizar" type="button">✅ Finalizar Compra</button>
+      </div>
+
+      <div class="pago">
+        <h3>💳 Método de pago</h3>
+        <div id="paypal-button-container" style="margin-top:10px; display:none;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PayPal SDK (sandbox). Reemplaza "sb" por tu client-id si ya lo tienes -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD&components=buttons,funding-eligibility"></script>
+
+  <script>
+    // ====== Config ======
+    const MONEDA = 'USD';          // Ajusta a 'COP' si prefieres
+    const LOCALE = 'es-CO';
+    const TAX_RATE = 0.00;         // 0% por defecto
+    const DESCUENTO = 0.00;        // descuento fijo (ej: 5.00)
+
+    // ====== Datos ======
+    const productos = [
+      { id: 1, nombre: "Batman: The Killing Joke", precio: 25.00, categoria: "DC", img: "https://upload.wikimedia.org/wikipedia/en/3/32/Killingjoke.JPG" },
+      { id: 2, nombre: "Spider-Man: Blue", precio: 30.00, categoria: "Marvel", img: "https://upload.wikimedia.org/wikipedia/en/thumb/1/1e/Spider-Man-Blue.png/250px-Spider-Man-Blue.png" },
+      { id: 3, nombre: "Watchmen", precio: 40.00, categoria: "Independiente", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/Watchmen-cover.svg/330px-Watchmen-cover.svg.png" },
+      { id: 4, nombre: "X-Men: Days of Future Past", precio: 35.00, categoria: "Marvel", img: "https://upload.wikimedia.org/wikipedia/en/thumb/0/0c/X-Men_Days_of_Future_Past_poster.jpg/250px-X-Men_Days_of_Future_Past_poster.jpg" },
+      { id: 5, nombre: "The Sandman: Preludes & Nocturnes", precio: 50.00, categoria: "Independiente", img: "https://upload.wikimedia.org/wikipedia/en/thumb/0/0a/Sandman_Preludes_and_Nocturnes.jpg/250px-Sandman_Preludes_and_Nocturnes.jpg" },
+      { id: 6, nombre: "Superman: Red Son", precio: 28.00, categoria: "DC", img: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/ce/Superman_Red_Son_logo.png/330px-Superman_Red_Son_logo.png" },
+      { id: 7, nombre: "Daredevil: Born Again", precio: 32.00, categoria: "Marvel", img: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Daredevil_TV_Logo.png" }
+    ];
+
+    // ====== Estado ======
+    let carrito = new Map();
+
+    // ====== DOM ======
+    const contenedorProductos = document.getElementById("productos");
+    const listaCarrito = document.getElementById("lista-carrito");
+    const totalText = document.getElementById("total-text");
+    const subtotalText = document.getElementById("subtotal-text");
+    const impuestosText = document.getElementById("impuestos-text");
+    const descuentoText = document.getElementById("descuento-text");
+    const cantidadCarrito = document.getElementById("cantidad-carrito");
+    const contenedorPayPal = document.getElementById("paypal-button-container");
+    const selectCategoria = document.getElementById("categoria");
+    const btnVaciar = document.getElementById("btn-vaciar");
+    const btnFinalizar = document.getElementById("btn-finalizar");
+
+    const money = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: MONEDA });
+
+    // ====== Render productos ======
+    function renderProductos(lista) {
+      contenedorProductos.setAttribute('aria-busy', 'true');
+      contenedorProductos.innerHTML = "";
+      lista.forEach(prod => {
+        const card = document.createElement("article");
+        card.className = "producto";
+        card.innerHTML = `
+          <img src="${prod.img}" alt="${prod.nombre}">
+          <h3>${prod.nombre}</h3>
+          <p>Precio: <strong>${money.format(prod.precio)}</strong></p>
+          <button class="button" data-add="${prod.id}">Agregar al carrito</button>
+        `;
+        const img = card.querySelector('img');
+        img.addEventListener('error', () => {
+          img.src = 'https://via.placeholder.com/400x600?text=Comic';
+          img.alt = `${prod.nombre} (imagen no disponible)`;
+        });
+        contenedorProductos.appendChild(card);
+      });
+      contenedorProductos.setAttribute('aria-busy', 'false');
+    }
+
+    // ====== Filtros ======
+    function getFiltroActual() {
+      return localStorage.getItem('filtro_categoria') || 'todos';
+    }
+    function setFiltroActual(value) {
+      localStorage.setItem('filtro_categoria', value);
+    }
+    function filtrarPorCategoria() {
+      const sel = selectCategoria.value;
+      setFiltroActual(sel);
+      const filtrados = sel === "todos" ? productos : productos.filter(p => p.categoria === sel);
+      renderProductos(filtrados);
+    }
+
+    // ====== Carrito ======
+    function agregarAlCarrito(id) {
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      const existente = carrito.get(id);
+      if (existente) {
+        existente.cantidad += 1;
+      } else {
+        carrito.set(id, { ...p, cantidad: 1 });
+      }
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function disminuirCantidad(id) {
+      const it = carrito.get(id);
+      if (!it) return;
+      it.cantidad -= 1;
+      if (it.cantidad <= 0) carrito.delete(id);
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function eliminarDelCarrito(id) {
+      carrito.delete(id);
+      persistirCarrito();
+      actualizarCarrito();
+    }
+
+    function vaciarCarrito() {
+      if (carrito.size === 0) return;
+      if (confirm("¿Seguro que quieres vaciar el carrito?")) {
+        carrito.clear();
+        persistirCarrito();
+        actualizarCarrito();
+      }
+    }
+
+    function calcularTotales() {
+      const subtotal = Array.from(carrito.values())
+        .reduce((acc, it) => acc + it.precio * it.cantidad, 0);
+      const descuento = Math.min(DESCUENTO, subtotal);
+      const base = subtotal - descuento;
+      const impuestos = +(base * TAX_RATE).toFixed(2);
+      const total = +(base + impuestos).toFixed(2);
+      const cantidad = Array.from(carrito.values()).reduce((a, it) => a + it.cantidad, 0);
+      return { subtotal, descuento, impuestos, total, cantidad };
+    }
+
+    function actualizarCarrito() {
+      listaCarrito.innerHTML = "";
+      const { subtotal, descuento, impuestos, total, cantidad } = calcularTotales();
+
+      carrito.forEach(item => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <span>${item.nombre} — ${money.format(item.precio)} x ${item.cantidad}</span>
+          <div class="qty">
+            <button aria-label="Disminuir cantidad" data-dec="${item.id}">−</button>
+            <span>${item.cantidad}</span>
+            <button aria-label="Aumentar cantidad" data-inc="${item.id}">+</button>
+            <button class="remove" aria-label="Eliminar del carrito" data-del="${item.id}">❌</button>
+          </div>
+        `;
+        listaCarrito.appendChild(li);
+      });
+
+      subtotalText.textContent = money.format(subtotal);
+      descuentoText.textContent = money.format(descuento);
+      impuestosText.textContent = money.format(impuestos);
+      totalText.textContent = money.format(total);
+      cantidadCarrito.textContent = cantidad;
+
+      contenedorPayPal.style.display = total > 0 ? "block" : "none";
+      renderPayPal(total);
+    }
+
+    // ====== Persistencia ======
+    function persistirCarrito() {
+      localStorage.setItem("carrito", JSON.stringify(Array.from(carrito.entries())));
+    }
+    function cargarCarrito() {
+      const data = localStorage.getItem("carrito");
+      if (data) {
+        const entries = JSON.parse(data); // [[id, objeto], ...]
+        carrito = new Map(entries);
+      }
+    }
+
+    // ====== PayPal ======
+    let paypalRenderedTotal = null;
+    function renderPayPal(total) {
+      if (!window.paypal) return;
+      if (total <= 0) { paypalRenderedTotal = null; contenedorPayPal.innerHTML = ""; return; }
+      if (paypalRenderedTotal === total && contenedorPayPal.childElementCount > 0) return;
+
+      paypalRenderedTotal = total;
+      contenedorPayPal.innerHTML = "";
+
+      paypal.Buttons({
+        style: { layout: 'vertical' },
+        createOrder: (data, actions) => actions.order.create({
+          purchase_units: [{ amount: { value: total.toFixed(2), currency_code: MONEDA } }]
+        }),
+        onApprove: (data, actions) => actions.order.capture().then(details => {
+          alert(`¡Gracias ${details.payer.name.given_name}, tu pago fue exitoso! 📚`);
+          carrito.clear();
+          persistirCarrito();
+          actualizarCarrito();
+        }),
+        onError: err => {
+          console.error("Error con PayPal:", err);
+          alert("Hubo un problema con el pago. Intenta de nuevo.");
+        }
+      }).render('#paypal-button-container');
+    }
+
+    // ====== Eventos delegados ======
+    document.addEventListener('click', (e) => {
+      const add = e.target.closest('[data-add]');
+      const inc = e.target.closest('[data-inc]');
+      const dec = e.target.closest('[data-dec]');
+      const del = e.target.closest('[data-del]');
+      if (add) agregarAlCarrito(+add.dataset.add);
+      if (inc) agregarAlCarrito(+inc.dataset.inc);
+      if (dec) disminuirCantidad(+dec.dataset.dec);
+      if (del) eliminarDelCarrito(+del.dataset.del);
+    });
+
+    selectCategoria.addEventListener('change', filtrarPorCategoria);
+    btnVaciar.addEventListener('click', vaciarCarrito);
+    btnFinalizar.addEventListener('click', () => {
+      if (carrito.size === 0) {
+        alert("Tu carrito está vacío. Agrega cómics antes de comprar.");
+        return;
+      }
+      alert("¡Gracias por tu compra! 📚 Tu pedido está en camino.");
+      vaciarCarrito();
+    });
+
+    // ====== Init ======
+    (function init(){
+      const filtro = getFiltroActual();
+      selectCategoria.value = filtro;
+      renderProductos(filtro === 'todos' ? productos : productos.filter(p => p.categoria === filtro));
+      cargarCarrito();
+      actualizarCarrito();
+      document.getElementById('main')?.focus({ preventScroll:true });
+    })();
+  </script>
+</body>
+</html>
